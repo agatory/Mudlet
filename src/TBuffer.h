@@ -560,7 +560,7 @@ public:
     static inline const int MAX_CHARACTERS_PER_ECHO = 1000000;
 
     // Resolved from the encoding name when it changes, not in the per-byte loop:
-    enum class Decoder : quint8 { Ascii, Latin1, Gbk, Gb18030, EucKr, Big5, ShiftJis, EucJp, Utf8 };
+    enum class Decoder : quint8 { Ascii, Latin1, Gbk, Gb18030, EucKr, Cp949, Big5, ShiftJis, EucJp, Utf8 };
 
     // What the parser carries from one byte to the next. A line parsed ahead on the ingest worker is
     // used only where this buffer's state is the one the worker parsed it from.
@@ -895,7 +895,7 @@ private:
     bool processUtf8Sequence(const std::string&, bool, size_t, size_t&, bool&);
     bool processGBSequence(const std::string&, bool, bool, size_t, size_t&, bool&);
     bool processBig5Sequence(const std::string&, bool, size_t, size_t&, bool&);
-    bool processEUC_KRSequence(const std::string&, bool, size_t, size_t&, bool&);
+    bool processKoreanSequence(const std::string&, bool, size_t, size_t&, bool&);
     bool processJapaneseSequence(const std::string&, bool, size_t, size_t&, bool&);
     bool processDoubleByteSequence(const std::string&, bool, size_t, size_t&, bool&);
     static bool doubleByteLead(Decoder, quint8);

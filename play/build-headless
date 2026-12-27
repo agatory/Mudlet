@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+qt=${MUDLET_QT_ROOT:-$PWD/.local/qt/6.11.3/gcc_64}
+linker=()
+if command -v mold >/dev/null; then
+    linker+=(-DUSE_ALTERNATE_LINKER=mold)
+fi
+
+cmake --preset linux-core-minimal \
+    -DCMAKE_PREFIX_PATH="$qt" -DQT_HOST_PATH="$qt" \
+    -DCMAKE_BUILD_TYPE=Release '-DCMAKE_CXX_FLAGS_RELEASE=-O1 -DNDEBUG' \
+    '-DCMAKE_C_FLAGS_RELEASE=-O1 -DNDEBUG' \
+    -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DUSE_GANGHO_PARTY=ON "${linker[@]}"
+cmake --build --preset linux-core-minimal --target mudlet_headless_executable gangho-party --parallel "${JOBS:-4}"

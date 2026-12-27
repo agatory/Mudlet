@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+launcher=$root/play/party
+tmux_cmd=(tmux -L mudlet-gangho-party -f /dev/null)
+
+case "${1:-play}" in
+    play)
+        exec "${tmux_cmd[@]}" new-session -A -s party "$launcher" direct
+        ;;
+    start)
+        "${tmux_cmd[@]}" has-session -t '=party' 2>/dev/null ||
+            "${tmux_cmd[@]}" new-session -d -s party "$launcher" direct
+        ;;
+    attach)
+        exec "${tmux_cmd[@]}" attach-session -t '=party'
+        ;;
+    direct)
+        binary=$root/build-linux-core-minimal/play/gangho-party
+        if [[ ! -x $binary ]]; then
+            printf 'Party Headless 빌드가 없습니다: %s\n' "$binary" >&2
+            exit 1
+        fi
+        state=$root/.local/gangho-party
+        umask 077
+        mkdir -p -- "$state"
+        cd -- "$root"
+        exec flock --nonblock --no-fork --conflict-exit-code 73 "$state/session.lock" \
+            "$binary" --config-dir "$state" --color "${GANGHO_COLOR:-auto}"
+        ;;
+    *)
+        printf 'Usage: %s [play|start|attach|direct]\n' "$0" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+launcher=$root/play/gangho
+tmux_cmd=(tmux -L mudlet-gangho -f /dev/null)
+
+case "${1:-play}" in
+    play)
+        exec "${tmux_cmd[@]}" new-session -A -s gangho "$launcher" direct
+        ;;
+    start)
+        "${tmux_cmd[@]}" has-session -t '=gangho' 2>/dev/null ||
+            "${tmux_cmd[@]}" new-session -d -s gangho "$launcher" direct
+        ;;
+    attach)
+        exec "${tmux_cmd[@]}" attach-session -t '=gangho'
+        ;;
+    direct)
+        binary=$root/build-linux-core-minimal/src/mudlet-headless
+        if [[ ! -x $binary ]]; then
+            printf 'Mudlet Headless 빌드가 없습니다: %s\n' "$binary" >&2
+            exit 1
+        fi
+        state=$root/.local/gangho
+        umask 077
+        mkdir -p -- "$state"
+        cd -- "$root"
+        exec flock --nonblock --no-fork --conflict-exit-code 73 "$state/session.lock" \
+            "$binary" -p Gangho --config-dir "$state" \
+            --host toox.co.kr --port 5800 --no-tls \
+            -e 'dofile("play/lua/bootstrap.lua")'
+        ;;
+    *)
+        printf 'Usage: %s [play|start|attach|direct]\n' "$0" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,3 @@
+{
+  "exclude": ["translations/", "3rdparty/", "src/packages/StressinatorDisplayBench/"]
+}

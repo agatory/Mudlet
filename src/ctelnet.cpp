@@ -243,6 +243,10 @@ cTelnet::cTelnet(Host* pH, const QString& profileName)
     if (mAcceptableEncodings.isEmpty()) {
         mAcceptableEncodings << "UTF-8";
         mAcceptableEncodings << "EUC-KR";
+        // Qt/ICU can resolve CP949 and windows-949 to different mappings.
+        if (TEncodingHelper::isEncodingAvailable("WINDOWS-949")) {
+            mAcceptableEncodings << "WINDOWS-949";
+        }
         mAcceptableEncodings << "SHIFT_JIS";
         mAcceptableEncodings << "EUC-JP";
         mAcceptableEncodings << "GBK";
@@ -638,8 +642,9 @@ void cTelnet::processSubnegotiation(const std::string& subnegotiation, std::stri
 // saveValue: if false do not bother to save the setting as a profile setting
 // to the filesystem (because we have just read it from there!) otherwise, and
 // by default, do save it:
-QPair<bool, QString> cTelnet::setEncoding(const QByteArray& newEncoding, const bool saveValue)
+QPair<bool, QString> cTelnet::setEncoding(const QByteArray& requestedEncoding, const bool saveValue)
 {
+    const QByteArray newEncoding = requestedEncoding == "CP949" ? QByteArrayLiteral("WINDOWS-949") : requestedEncoding;
     QByteArray reportedEncoding = newEncoding;
     bool updateNewEnviron = (mEncoding == "UTF-8" || newEncoding == "UTF-8");
 
@@ -3939,6 +3944,9 @@ QByteArray cTelnet::encodingForCharacterSet(const QByteArray& characterSet) cons
             {"CP936", "GBK"},           {"MS936", "GBK"},           {"WINDOWS-936", "GBK"},
             {"BIG-5", "BIG5"},
     };
+    if (characterSet == "CP949" || characterSet == "MS949" || characterSet == "UHC") {
+        return mAcceptableEncodings.contains("WINDOWS-949") ? QByteArrayLiteral("WINDOWS-949") : QByteArray{};
+    }
     if (const auto alias = aliases.constFind(characterSet); alias != aliases.cend()) {
         return encodingForCharacterSet(alias.value());
     }

@@ -9620,13 +9620,12 @@ bool TBuffer::processBig5Sequence(const std::string& bufferData, const bool isFr
     return true;
 }
 
-bool TBuffer::processEUC_KRSequence(const std::string& bufferData, const bool isFromServer, const size_t len, size_t& pos, bool& isNonBmpCharacter)
+bool TBuffer::processKoreanSequence(const std::string& bufferData, const bool isFromServer, const size_t len, size_t& pos, bool& isNonBmpCharacter)
 {
 #if defined(DEBUG_EUC_KR_PROCESSING)
     std::string dataIdentity;
 #endif
 
-    // The encoding standard are taken from https://en.wikipedia.org/wiki/Extended_Unix_Code
     size_t eucSequenceLength = 1;
     bool isValid = true;
     bool isToUseReplacementMark = false;
@@ -9640,12 +9639,12 @@ bool TBuffer::processEUC_KRSequence(const std::string& bufferData, const bool is
         // there is no need to tweak pos in THIS case
 
         return true;
-    } else if (static_cast<quint8>(bufferData.at(pos)) < 0xA1 || static_cast<quint8>(bufferData.at(pos)) == 0xFF) { // NOLINT(readability-else-after-return)
+    } else if (!doubleByteLead(mDecoder, static_cast<quint8>(bufferData.at(pos)))) { // NOLINT(readability-else-after-return)
         // Invalid as first byte
         isValid = false;
         isToUseReplacementMark = true;
 #if defined(DEBUG_EUC_KR_PROCESSING)
-        qDebug().nospace() << "TBuffer::processEUC_KRSequence(...) 1-byte sequence as EUC-KR rejected!";
+        qDebug().nospace() << "Invalid lead byte for " << mEncoding;
 #endif
     } else {
         // We have two bytes
@@ -9665,7 +9664,7 @@ bool TBuffer::processEUC_KRSequence(const std::string& bufferData, const bool is
         } else {          // NOLINT(readability-else-after-return)
             // check if second byte range is valid
             auto val2 = static_cast<quint8>(bufferData.at(pos + 1));
-            if (val2 < 0xA1 || val2 == 0xFF) {
+            if (!doubleByteTrail(mDecoder, val2)) {
                 // second byte range is invalid
                 isValid = false;
                 isToUseReplacementMark = true;
@@ -9755,7 +9754,8 @@ bool TBuffer::processDoubleByteSequence(const std::string& data, const bool isFr
     case Decoder::Gb18030:
         return processGBSequence(data, isFromServer, true, length, position, isNonBmpCharacter);
     case Decoder::EucKr:
-        return processEUC_KRSequence(data, isFromServer, length, position, isNonBmpCharacter);
+    case Decoder::Cp949:
+        return processKoreanSequence(data, isFromServer, length, position, isNonBmpCharacter);
     case Decoder::Big5:
         return processBig5Sequence(data, isFromServer, length, position, isNonBmpCharacter);
     case Decoder::ShiftJis:
@@ -9775,6 +9775,7 @@ bool TBuffer::doubleByteLead(const Decoder decoder, const quint8 byte)
     case Decoder::Gbk:
     case Decoder::Gb18030:
     case Decoder::Big5:
+    case Decoder::Cp949:
         return byte >= 0x81 && byte <= 0xFE;
     case Decoder::ShiftJis:
         return (byte >= 0x81 && byte <= 0x9F) || (byte >= 0xE0 && byte <= 0xFC);
@@ -9796,6 +9797,8 @@ bool TBuffer::doubleByteTrail(const Decoder decoder, const quint8 byte)
         return (byte >= 0x40 && byte <= 0x7E) || (byte >= 0xA1 && byte <= 0xFE);
     case Decoder::ShiftJis:
         return byte >= 0x40 && byte <= 0xFC && byte != 0x7F;
+    case Decoder::Cp949:
+        return (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A) || (byte >= 0x81 && byte <= 0xFE);
     case Decoder::EucKr:
     case Decoder::EucJp:
         return byte >= 0xA1 && byte <= 0xFE;
@@ -9945,6 +9948,9 @@ TBuffer::Decoder TBuffer::decoderFor(const QByteArray& encoding)
     if (encoding == "EUC-KR") {
         return Decoder::EucKr;
     }
+    if (encoding == "WINDOWS-949") {
+        return Decoder::Cp949;
+    }
     if (encoding == "BIG5" || encoding == "BIG5-HKSCS") {
         return Decoder::Big5;
     }
@@ -9963,6 +9969,7 @@ QStringDecoder TBuffer::multibyteDecoderFor(const Decoder decoder, const QByteAr
     case Decoder::Gbk:
     case Decoder::Gb18030:
     case Decoder::EucKr:
+    case Decoder::Cp949:
     case Decoder::Big5:
     case Decoder::ShiftJis:
     case Decoder::EucJp:
@@ -10002,7 +10009,8 @@ void TBuffer::encodingChanged(const QByteArray& newEncoding)
         mDecoder = decoderFor(mEncoding);
         mMultibyteDecoder = multibyteDecoderFor(mDecoder, mEncoding);
         mLegacyMultibyteCodec = nullptr;
-        if (mEncoding == "GBK" || mEncoding == "GB18030" || mEncoding == "BIG5" || mEncoding == "BIG5-HKSCS" || mEncoding == "EUC-KR" || mEncoding == "SHIFT_JIS" || mEncoding == "EUC-JP") {
+        if (mEncoding == "GBK" || mEncoding == "GB18030" || mEncoding == "BIG5" || mEncoding == "BIG5-HKSCS" || mEncoding == "EUC-KR" || mEncoding == "WINDOWS-949" || mEncoding == "SHIFT_JIS"
+            || mEncoding == "EUC-JP") {
             if (!mMultibyteDecoder.isValid()) {
                 mLegacyMultibyteCodec = TEncodingHelper::legacyCodec(mEncoding);
             }

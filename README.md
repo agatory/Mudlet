@@ -101,6 +101,8 @@ Download for free from [mudlet.org](https://www.mudlet.org/download/).
 
 If you'd like to compile Mudlet yourself instead of [downloading](https://www.mudlet.org/download/), you can find instructions to do so [here](https://wiki.mudlet.org/w/Compiling_Mudlet).
 
+For this checkout's standalone Korean MUD setup, see [Gangho Headless](play/README.md).
+
 ## Vision
 
 Mudlet's [vision](https://www.mudlet.org/about/vision/) is to build the best text gaming experience possible to nurture & grow this niche scene.

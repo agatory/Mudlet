@@ -64,6 +64,8 @@ runner is started. A folder that cannot be used is a command line error.
 - **Standard input** is read one line at a time, each as if typed on the command line, so the
   profile's aliases run on it. It is read once the connection is made, so nothing goes before the
   game can take it; with `--offline`, at once. Use `--no-stdin` for a background run.
+  On a Linux terminal, when the profile requests hidden input, terminal echo is turned off and
+  the line is sent without aliases, command echo or history.
 
 Packages given with `--package` and Lua given with `-e` run once the profile has loaded, usually
 before the connection is made, so what they send the game may be lost. Send it from a
